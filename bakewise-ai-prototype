@@ -243,161 +243,32 @@ function analyzeImageElement(imgEl) {
   const grade = totalScore >= 88 ? '우수' : (totalScore >= 75 ? '보통' : '개선 필요');
 
   let d1, d2, p1, p2;
-  if (darkRatio > 18 || brownIndex > 1.35) {
-    d1 = '▲ 표면 갈변(진한 색상) 및 과열 의심';
-    d2 = `어두운 픽셀 비율이 ${darkRatio.toFixed(1)}%로 나타나 오븐 온도 과다 또는 굽기 시간 초과 가능성이 있습니다.`;
+    if (brownIndex > 1.8) {
+    d1 = '▲ 표면 갈변 지수가 높고 색상이 진함';
+    d2 = `갈변 지수(${brownIndex.toFixed(2)})와 어두운 영역(${darkRatio.toFixed(1)}%)이 높아 과열 또는 굽기 시간 초과 가능성이 있습니다.`;
     p1 = '① 오븐 온도를 10℃ 낮추고 상·하단 열선을 점검하세요.';
     p2 = '② 굽기 막바지 1~2분 전 색상을 확인하고 조기 출고하세요.';
+  } else if (darkRatio > 25 && avgLum < 120) {
+    d1 = '▲ 어두운 영역 비율이 높고 전체 조도가 낮음';
+    d2 = `어두운 픽셀 비율이 ${darkRatio.toFixed(1)}%, 평균 밝기가 ${avgLum.toFixed(0)}으로 나타나 그림자/어두운 구역 또는 진한 표면 영역이 많습니다.`;
+    p1 = '① 촬영 조명을 밝게 맞추고 구석/진한 부위의 굽기 상태를 함께 확인하세요.';
+    p2 = '② 오븐 온도를 5℃ 낮추거나 열분포를 균일하게 맞춰 비교해 보세요.';
   } else if (avgLum > 175) {
     d1 = '▲ 표면 색상이 연하고 발색이 부족함';
     d2 = `평균 밝기가 ${avgLum.toFixed(0)}으로 다소 밝아 갈색화(마이야르 반응)가 덜 진행되었을 수 있습니다.`;
     p1 = '① 오븐 온도를 5℃ 높여보세요.';
-    p2 = '② 굽기 시간을 1분 추가하거나 계란물 코팅 상태를 확인하세요.';
+    p2 = '② 굽기 시간을 1분 추가하거나 코팅/반죽 상태를 점검하세요.';
   } else if (contrast < 32) {
     d1 = '▲ 표면 결(구조) 대비가 낮음';
     d2 = `명암 대비 지수가 ${contrast.toFixed(1)}로 낮아 층결 또는 표면 질감이 흐릿하게 보입니다.`;
-    p1 = '① 휴지(발효) 및 성형 시 결 간격을 일정하게 유지하세요.';
-    p2 = '② 조명과 촬영 거리를 일정하게 맞춰 재촬영해 비교하세요.';
+    p1 = '① 발효 및 성형 시 결 간격을 일정하게 유지하세요.';
+    p2 = '② 조명 각도와 거리를 일정하게 맞춰 재촬영해 비교하세요.';
   } else {
     d1 = '▲ 전반적인 외관 품질 양호';
-    d2 = `색상·윤기·결 대비가 균형을 이루며 주요 결함 징후가 낮습니다.`;
+    d2 = `평균 밝기(${avgLum.toFixed(0)})와 결 대비(${contrast.toFixed(1)})가 균형을 이루며 주요 결함 징후가 낮습니다.`;
     p1 = '① 현재 오븐 온도 및 굽기 시간 설정을 유지하세요.';
     p2 = '② 동일 배치 내 다른 제품도 1~2개 추가 확인하세요.';
   }
 
-  const basis = `평균 밝기 ${avgLum.toFixed(0)} · 어두운 영역 ${darkRatio.toFixed(1)}% · 갈변 지수 ${brownIndex.toFixed(2)} · 결 대비 ${contrast.toFixed(1)}`;
-
-  return {
-    sc: totalScore,
-    gr: grade,
-    m: [sizeScore, colorScore, glossScore, structureScore],
-    d1, d2, basis, p1, p2
-  };
-}
-
-function renderQualityResult(res) {
-  document.getElementById('sc').textContent = res.sc;
-  document.getElementById('gr').textContent = res.gr;
-  res.m.forEach((v, i) => {
-    document.getElementById('v' + (i + 1)).textContent = v;
-    document.getElementById('b' + (i + 1)).style.width = v + '%';
-  });
-  document.getElementById('d1').textContent = res.d1;
-  document.getElementById('d2').textContent = res.d2;
-  document.getElementById('basisText').textContent = res.basis;
-  document.getElementById('p1').textContent = res.p1;
-  document.getElementById('p2').textContent = res.p2;
-}
-
-document.getElementById('f').addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const r = new FileReader();
-  r.onload = ev => {
-    const imgEl = document.getElementById('img');
-    document.getElementById('s1').className = '';
-    document.getElementById('s2').className = 'on';
-    document.getElementById('s3').className = '';
-    document.getElementById('msg').textContent = '이미지 픽셀 분석 중...';
-
-    imgEl.onload = () => {
-      setTimeout(() => {
-        const res = analyzeImageElement(imgEl);
-        renderQualityResult(res);
-        document.getElementById('s2').className = '';
-        document.getElementById('s3').className = 'on';
-        document.getElementById('msg').textContent = `분석 완료 (${file.name})`;
-      }, 450);
-    };
-    imgEl.src = ev.target.result;
-  };
-  r.readAsDataURL(file);
-});
-
-function applyQualityFix() {
-  document.getElementById('msg').textContent = '개선 권고사항이 다음 배치에 적용되었습니다.';
-}
-
-function calcRecipe() {
-  const prod = document.getElementById('prod').value;
-  const qty = Math.max(1, Number(document.getElementById('qty').value) || 20);
-  const mold = Number(document.getElementById('mold').value) || 1;
-  const alt = document.getElementById('altMode').value;
-  const factor = (qty / 20) * mold;
-
-  let items = prod === 'croissant' ? [
-    { name: '밀가루(강력분)', base: '100%', opt: '100%', g: 500 },
-    { name: '버터', base: '30%', opt: '30%', g: 150 },
-    { name: '설탕', base: '15%', opt: alt === 'lowSugar' ? '12%' : '14%', g: 75 },
-    { name: '이스트', base: '3%', opt: '3%', g: 15 },
-    { name: alt === 'plantMilk' ? '아몬드 밀크(대체)' : '우유', base: '12%', opt: '12%', g: 60 }
-  ] : [
-    { name: '밀가루(식빵용)', base: '100%', opt: '100%', g: 600 },
-    { name: '버터', base: '12%', opt: '12%', g: 72 },
-    { name: '설탕', base: '10%', opt: alt === 'lowSugar' ? '8%' : '10%', g: 60 },
-    { name: '이스트', base: '2.5%', opt: '2.5%', g: 15 },
-    { name: alt === 'plantMilk' ? '아몬드 밀크(대체)' : '우유', base: '65%', opt: '65%', g: 390 }
-  ];
-
-  if (alt === 'lowSugar') {
-    items[2].name = '설탕 + 스테비아 대체';
-  }
-
-  document.getElementById('recipeRows').innerHTML = items.map(it => `
-    <tr>
-      <td>${it.name}</td>
-      <td>${it.base}</td>
-      <td><strong>${it.opt}</strong></td>
-      <td>${Math.round(it.g * factor)}g</td>
-    </tr>
-  `).join('');
-
-  const moldText = document.getElementById('mold').selectedOptions[0].text;
-  document.getElementById('recipeBadge').textContent = `${qty}개 · ${moldText}`;
-  document.getElementById('recipeTip').textContent =
-    alt === 'plantMilk' ? 'AI 추천: 식물성 우유 대체 시 반죽 수분 흡수율을 한 번 더 확인하세요.' :
-    alt === 'lowSugar' ? 'AI 추천: 감미료 대체 시 굽기 색상이 연해질 수 있어 오븐 온도를 5℃ 높여보세요.' :
-    'AI 추천: 입력한 생산량과 틀 크기에 맞춰 원재료 사용량을 자동 산출했습니다.';
-  document.getElementById('msg').textContent = '배합 계산 완료';
-}
-
-function saveRecipe() {
-  document.getElementById('msg').textContent = '최적 배합표가 저장되었습니다.';
-}
-
-function switchTab(name) {
-  const navs = document.querySelectorAll('.nav');
-  navs.forEach(n => {
-    n.classList.toggle('active', n.textContent.trim() === name);
-  });
-  const isQ = name === '품질 관리';
-  const isR = name === '레시피 관리';
-  document.getElementById('view-quality').style.display = isQ ? 'grid' : 'none';
-  document.getElementById('view-recipe').style.display = isR ? 'grid' : 'none';
-  document.getElementById('view-other').style.display = (!isQ && !isR) ? 'block' : 'none';
-  document.getElementById('qualitySteps').style.display = isQ ? 'flex' : 'none';
-  document.getElementById('pageTitle').textContent = isQ ? '← 품질 검사' : (isR ? '← 레시피 관리 (스마트 배합)' : `← ${name}`);
-
-  if (!isQ && !isR) {
-    const infoMap = {
-      '홈': '매장 전체 요약(원재료 재고, 생산량, 품질 점수) 기획 화면입니다. 핵심 프로토타입은 [품질 관리]와 [레시피 관리]에서 체험할 수 있습니다.',
-      '재고 관리': 'Agent B(유통기한·재고 추천) 설계가 반영된 영역입니다. 현재 프로토타입에서는 [품질 관리]와 [레시피 관리]가 동작합니다.',
-      '리포트': '생산 현황·원재료 사용량·품질 분석 리포트 기획 화면입니다. Notion 문서에 상세 설계가 정리되어 있습니다.',
-      '설정': '매장 정보 및 알림 설정 기획 화면입니다. Notion 문서에 상세 설계가 정리되어 있습니다.'
-    };
-    document.getElementById('otherTitle').textContent = `${name} (기획/설계 안내)`;
-    document.getElementById('otherDesc').textContent = infoMap[name] || '';
-  }
-  document.getElementById('msg').textContent = `${name} 선택됨`;
-}
-
-function pickNav(el, name) {
-  switchTab(name);
-}
-
-calcRecipe();
-</script>
-</body>
-</html>
 
 
