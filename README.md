@@ -7,7 +7,7 @@
 ## 2. 실행 방법 (How to Run / View)
 별도의 설치 없이 아래 공개 웹 주소에 접속해 바로 확인할 수 있습니다.
 - Live Demo: https://bakery-management-sy-omjf.bolt.host
-- 저장소 주소: https://github.com/buih36165-rgb/-bakewise-ai-prototype
+- 저장소 주소: https://github.com/buih36165-rgb/-bakewise-ai-prototype/tree/buih36165-rgb-patch-2
 
 방법:
 1. 위 Live Demo 주소를 브라우저에서 엽니다.
